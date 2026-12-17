@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1016">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Пики ЗП">
+<title>Пики · расчёт ЗП</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+:root{
+  --bg:#0d1016; --bg2:#151a23; --card:#171c26; --card2:#1f2632;
+  --text:#e9edf5; --muted:#8792a6; --line:#262e3d;
+  --accent:#ffcb2e; --money:#ffd23f;
+  --green:#34d399; --red:#ff6b6b; --blue:#5aa9ff; --amber:#ffb020;
+  --input-bg:#11161f;
+  --shadow:0 10px 30px rgba(0,0,0,.35);
+}
+html[data-theme="light"]{
+  --bg:#f2f4f8; --bg2:#ffffff; --card:#ffffff; --card2:#eef1f7;
+  --text:#161b26; --muted:#67718a; --line:#dde3ee;
+  --money:#c07a00;
+  --input-bg:#f5f7fb;
+  --shadow:0 8px 24px rgba(20,30,60,.08);
+}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:15px; line-height:1.4; min-height:100vh;
+  transition:background .25s ease,color .25s ease;
+}
+input{font-family:inherit}
+.app{max-width:560px;margin:0 auto;padding:0 10px 34px}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 2px 8px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#ffcb2e,#ff9a2e);
+  display:grid;place-items:center;font-size:19px;flex:none;box-shadow:0 4px 14px rgba(255,154,46,.35)}
+.title{font-weight:800;font-size:16px;letter-spacing:.2px}
+.sub{font-size:12px;color:var(--muted);margin-top:1px}
+.actions{display:flex;gap:8px}
+.icon-btn{width:42px;height:42px;border-radius:13px;border:1px solid var(--line);background:var(--card);
+  color:var(--text);font-size:18px;display:grid;place-items:center;cursor:pointer;
+  transition:transform .1s ease,background .15s ease}
+.icon-btn:active{transform:scale(.94)}
+
+.mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}
+.mode-btn{padding:12px 6px;border-radius:13px;border:1px solid var(--line);background:var(--card);
+  color:var(--muted);font-weight:700;font-size:14px;cursor:pointer;transition:all .15s ease}
+body[data-mode="official"] .mode-btn.active{background:rgba(52,211,153,.13);border-color:var(--green);color:var(--green)}
+body[data-mode="staff"] .mode-btn.active{background:rgba(90,169,255,.13);border-color:var(--blue);color:var(--blue)}
+
+.warn-banner{display:none;align-items:center;gap:8px;background:rgba(255,176,32,.12);
+  border:1px solid rgba(255,176,32,.4);color:var(--amber);border-radius:12px;
+  padding:10px 12px;font-size:12.5px;margin-bottom:12px;cursor:pointer}
+.warn-banner.show{display:flex}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+  box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden}
+.row{display:grid;grid-template-columns:1.5fr .75fr .75fr .75fr .68fr 1.05fr;gap:4px;
+  align-items:center;padding:8px 8px;border-top:1px solid var(--line)}
+.row.head{border-top:none;background:var(--card2);color:var(--muted);font-size:10.5px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.03em;padding:9px 8px;text-align:center}
+.row.head > div:first-child{text-align:left}
+.row.razvoz{grid-template-columns:1.5fr 2.18fr .68fr 1.05fr}
+.sec{min-width:0}
+.sec-name{font-size:12.5px;font-weight:600;line-height:1.15;word-break:break-word}
+.sec-tar{font-size:9.5px;color:var(--muted);margin-top:2px;line-height:1.2}
+.sec-tar.warn{color:var(--amber)}
+.cell-input{width:100%;min-width:0;background:var(--input-bg);border:1px solid var(--line);border-radius:9px;
+  color:var(--text);font-size:13px;font-weight:600;text-align:center;padding:8px 1px;outline:none;
+  font-variant-numeric:tabular-nums;transition:border-color .15s ease}
+.cell-input:focus{border-color:var(--accent)}
+.cell-input::placeholder{color:var(--muted);opacity:.55;font-weight:500;font-size:11px}
+.val{font-variant-numeric:tabular-nums;text-align:center;font-size:12px;font-weight:600;min-width:0}
+.val.picks{color:var(--text)}
+.val.sum{color:var(--money);font-size:11.5px}
+.val.sum.zero{color:var(--muted);opacity:.6}
+
+.total-card{padding:6px 14px 12px}
+.hours-row{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:10px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.hours-row .tl{color:var(--muted)}
+.hours-input{width:96px;flex:none;padding:9px 4px;font-size:14px}
+.trow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+  padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.trow:last-child{border-bottom:none}
+.trow .tl{color:var(--muted)}
+.trow .tr{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+#tRazvozCalc, #tHoursCalc{color:var(--muted);font-size:12px;margin-left:2px}
+#tTax{color:var(--red)}
+.trow.big{padding-top:12px}
+.trow.big .tl{color:var(--text);font-weight:700;font-size:15px}
+.trow.big .tr{font-size:22px;font-weight:800;color:var(--money)}
+
+.reset-btn{width:100%;padding:13px;border-radius:13px;border:1px solid var(--line);background:transparent;
+  color:var(--muted);font-family:inherit;font-weight:600;font-size:14px;cursor:pointer;margin-bottom:10px;
+  transition:all .15s ease}
+.reset-btn:active{color:var(--red);border-color:var(--red)}
+.footnote{text-align:center;color:var(--muted);font-size:11px;opacity:.8;padding:2px 0 8px}
+
+.backdrop{position:fixed;inset:0;background:rgba(5,8,14,.6);display:flex;align-items:flex-end;
+  justify-content:center;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s ease}
+.backdrop.open{opacity:1;pointer-events:auto}
+.sheet{width:100%;max-width:560px;max-height:90vh;overflow-y:auto;background:var(--bg2);
+  border:1px solid var(--line);border-bottom:none;border-radius:20px 20px 0 0;
+  padding:14px 14px calc(18px + env(safe-area-inset-bottom));
+  transform:translateY(24px);transition:transform .22s ease}
+.backdrop.open .sheet{transform:translateY(0)}
+@media(min-width:600px){
+  .backdrop{align-items:center;padding:20px}
+  .sheet{border-radius:20px;border-bottom:1px solid var(--line);max-height:84vh}
+}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.sheet-head h2{margin:0;font-size:17px}
+.set-block{margin-top:14px}
+.set-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;
+  letter-spacing:.05em;margin-bottom:7px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.seg button{padding:10px 4px;border-radius:11px;border:1px solid var(--line);background:var(--card);
+  color:var(--muted);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;
+  transition:all .15s ease}
+.seg button.active{background:var(--card2);border-color:var(--accent);color:var(--text)}
+.tar-row{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:7px 0;border-bottom:1px solid var(--line)}
+.tar-row:last-child{border-bottom:none}
+.tar-name{font-size:13.5px}
+.money-input{display:flex;align-items:center;gap:6px;background:var(--input-bg);
+  border:1px solid var(--line);border-radius:10px;padding:0 10px;flex:none}
+.money-input:focus-within{border-color:var(--accent)}
+.money-input input{width:86px;background:transparent;border:none;outline:none;color:var(--text);
+  font-weight:700;font-size:14px;text-align:right;padding:9px 0;font-variant-numeric:tabular-nums}
+.money-input span{color:var(--muted);font-size:13px}
+
+.sec-item{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:7px 0;border-bottom:1px solid var(--line)}
+.sec-item:last-child{border-bottom:none}
+.sec-item-name{font-size:13.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.tag{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--amber);
+  border:1px solid rgba(255,176,32,.4);border-radius:6px;padding:1px 5px;white-space:nowrap}
+.sec-del{width:30px;height:30px;flex:none;border-radius:9px;border:1px solid var(--line);
+  background:var(--input-bg);color:var(--muted);font-size:13px;cursor:pointer;display:grid;place-items:center}
+.sec-del:active{color:var(--red);border-color:var(--red)}
+.add-sector{display:flex;gap:8px;margin-top:10px}
+.add-sector input{flex:1;min-width:0;background:var(--input-bg);border:1px solid var(--line);border-radius:10px;
+  color:var(--text);font-family:inherit;font-size:13.5px;padding:10px 12px;outline:none}
+.add-sector input:focus{border-color:var(--accent)}
+.add-sector input::placeholder{color:var(--muted);opacity:.7}
+.add-sector button{flex:none;border:1px solid var(--accent);background:var(--card2);color:var(--text);
+  font-family:inherit;font-weight:700;font-size:13px;border-radius:10px;padding:0 14px;cursor:pointer}
+.mini-link{width:100%;margin-top:10px;background:transparent;border:none;color:var(--muted);
+  font-family:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer;padding:6px}
+
+.hint{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.35}
+.danger-link{width:100%;margin-top:16px;padding:12px;border-radius:12px;
+  border:1px solid rgba(255,107,107,.4);background:rgba(255,107,107,.08);color:var(--red);
+  font-family:inherit;font-weight:600;font-size:14px;cursor:pointer}
+</style>
+</head>
+<body data-mode="staff">
+
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">📦</div>
+      <div>
+        <div class="title">Пики · расчёт ЗП</div>
+        <div class="sub" id="modeSub">Стаф (аутстаф)</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="icon-btn" id="themeBtn" aria-label="Сменить тему">🌙</button>
+      <button class="icon-btn" id="gearBtn" aria-label="Настройки">⚙️</button>
+    </div>
+  </div>
+
+  <div class="mode-switch">
+    <button class="mode-btn" data-mode="official">Официально</button>
+    <button class="mode-btn" data-mode="staff">Стаф · аутстаф</button>
+  </div>
+
+  <div class="warn-banner" id="warnBanner">⚠️ Тарифы не заданы — нажми ⚙️ и введи цену за пик</div>
+
+  <div class="card table-card">
+    <div class="row head">
+      <div>Сектор</div><div>Кор</div><div>Шт</div><div>Кг</div><div>Пики</div><div>Сумма</div>
+    </div>
+    <div id="rows"></div>
+  </div>
+
+  <div class="card total-card">
+    <div class="hours-row" id="hoursRow">
+      <span class="tl">Отработано часов</span>
+      <input class="cell-input hours-input" id="hoursInput" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
+    </div>
+    <div class="trow"><span class="tl">Пиков всего</span><span class="tr" id="tPicks">0</span></div>
+    <div class="trow"><span class="tl">Сумма за пики</span><span class="tr" id="tPicksSum">0,00 ₽</span></div>
+    <div class="trow" id="razvozRow"><span class="tl">Развоз <span id="tRazvozCalc">(0 × 0)</span></span><span class="tr" id="tRazvozSum">0,00 ₽</span></div>
+    <div class="trow" id="hoursSumRow"><span class="tl">Оплата часов <span id="tHoursCalc">(0 × 0)</span></span><span class="tr" id="tHoursSum">0,00 ₽</span></div>
+    <div class="trow" id="grossRow"><span class="tl">Начислено</span><span class="tr" id="tGross">0,00 ₽</span></div>
+    <div class="trow" id="taxRow"><span class="tl">НДФЛ 13%</span><span class="tr" id="tTax">0,00 ₽</span></div>
+    <div class="trow big"><span class="tl" id="totalLabel">К выплате</span><span class="tr" id="tTotal">0,00 ₽</span></div>
+  </div>
+
+  <button class="reset-btn" id="resetBtn">Сбросить данные дня</button>
+  <div class="footnote">Тарифы и введённые пики сохраняются на этом устройстве</div>
+</div>
+
+<div class="backdrop" id="settingsBackdrop" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Настройки">
+    <div class="sheet-head">
+      <h2>⚙️ Настройки</h2>
+      <button class="icon-btn" id="closeSettings" aria-label="Закрыть">✕</button>
+    </div>
+
+    <div class="set-block">
+      <div class="set-label">Как работаешь</div>
+      <div class="seg" id="typeSeg">
+        <button data-mode="official">Официально</button>
+        <button data-mode="staff">Стаф (аутстаф)</button>
+      </div>
+    </div>
+
+    <div class="set-block">
+      <div class="set-label" id="tariffLabel">Тарифы — цена за 1 пик, ₽</div>
+      <div id="tariffList"></div>
+    </div>
+
+    <div class="set-block">
+      <div class="set-label">Сектора в таблице</div>
+      <div id="sectorList"></div>
+      <div class="add-sector">
+        <input id="newSectorName" type="text" placeholder="Название нового сектора" maxlength="30" autocomplete="off">
+        <button id="addSectorBtn">+ Добавить</button>
+      </div>
+      <button class="mini-link" id="restoreSectors">Вернуть стандартные сектора</button>
+    </div>
+
+    <div class="hint">Убирай сектора, в которых не работаешь, и добавляй свои — таблица будет только с нужными строками. Данные по убранным секторам не теряются: вернёшь сектор — пики и тариф на месте. Цены хранятся отдельно для официального и стафа. Для официальных есть часовая ставка — часы × ставка добавляются к начислению, затем вычитается НДФЛ 13%.</div>
+
+    <button class="danger-link" id="resetTariffs">Сбросить тарифы</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var DEFAULT_SECTORS = [
+    { id:'vitrina',  name:'Витрина' },
+    { id:'mono',     name:'Моноподонный' },
+    { id:'produkty', name:'Продукты' },
+    { id:'alcohol',  name:'Алкоголь', officialOnly:true },
+    { id:'fresh',    name:'Фреш' },
+    { id:'cool',     name:'Охлажденка' },
+    { id:'freeze',   name:'Заморозка' },
+    { id:'razvoz',   name:'Развоз заданий', special:true }
+  ];
+
+  var STORAGE_KEY = 'piki_zp_v1';
+  var TAX_RATE = 0.13;
+
+  function $(s, r){ return (r || document).querySelector(s); }
+  function $$(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+
+  function cloneDefaultSectors(){
+    return DEFAULT_SECTORS.map(function(s){
+      var o = { id: s.id, name: s.name };
+      if (s.special) o.special = true;
+      if (s.officialOnly) o.officialOnly = true;
+      return o;
+    });
+  }
+  function sanitizeSectors(arr){
+    if (!Array.isArray(arr)) return null;
+    var out = [];
+    arr.forEach(function(s){
+      if (!s || typeof s !== 'object') return;
+      var id = String(s.id || '');
+      var name = String(s.name || '').trim().slice(0, 30);
+      if (!id || !name) return;
+      for (var i = 0; i < out.length; i++){ if (out[i].id === id) return; }
+      var o = { id: id, name: name };
+      if (s.special) o.special = true;
+      if (s.officialOnly) o.officialOnly = true;
+      out.push(o);
+    });
+    return out.length ? out : null;
+  }
+  function sectorsFor(mode){
+    return state.sectors.filter(function(s){ return !s.officialOnly || mode === 'official'; });
+  }
+
+  function defaultState(){
+    return {
+      mode: 'staff',
+      theme: 'dark',
+      hourRate: 0,
+      sectors: cloneDefaultSectors(),
+      tariffs: { official: {}, staff: {} },
+      entries: { official: { hours: 0 }, staff: { hours: 0 } }
+    };
+  }
+  function loadState(){
+    var base = defaultState();
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return base;
+      var s = JSON.parse(raw);
+      var st = base;
+      if (s.theme === 'light' || s.theme === 'dark') st.theme = s.theme;
+      if (s.mode === 'official' || s.mode === 'staff') st.mode = s.mode;
+      var hr = Number(s.hourRate);
+      st.hourRate = (isFinite(hr) && hr > 0) ? hr : 0;
+      var secs = sanitizeSectors(s.sectors);
+      if (secs) st.sectors = secs;
+      ['official','staff'].forEach(function(m){
+        var srcT = (s.tariffs && s.tariffs[m]) || {};
+        Object.keys(srcT).forEach(function(id){
+          var v = Number(srcT[id]);
+          if (isFinite(v) && v > 0) st.tariffs[m][id] = v;
+        });
+        var srcE = (s.entries && s.entries[m]) || {};
+        var h = Number(srcE.hours);
+        st.entries[m].hours = (isFinite(h) && h > 0) ? h : 0;
+        Object.keys(srcE).forEach(function(id){
+          if (id === 'hours') return;
+          var src = srcE[id];
+          if (!src || typeof src !== 'object') return;
+          var target = {};
+          ['qty','kor','sht','kg'].forEach(function(f){
+            if (src[f] !== undefined){
+              var v = Number(src[f]);
+              if (isFinite(v) && v > 0) target[f] = v;
+            }
+          });
+          if (Object.keys(target).length) st.entries[m][id] = target;
+        });
+      });
+      return st;
+    } catch (err){
+      return base;
+    }
+  }
+  function save(){
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err){}
+  }
+
+  var state = loadState();
+
+  function entryTemplate(s){ return s.special ? { qty:0 } : { kor:0, sht:0, kg:0 }; }
+  function ensureEntry(mode, s){
+    var map = state.entries[mode];
+    var e = map[s.id];
+    if (!e || typeof e !== 'object'){ e = entryTemplate(s); map[s.id] = e; }
+    var tpl = entryTemplate(s);
+    Object.keys(tpl).forEach(function(k){
+      if (typeof e[k] !== 'number' || !isFinite(e[k]) || e[k] < 0) e[k] = 0;
+    });
+    return e;
+  }
+  function ensureAll(){
+    ['official','staff'].forEach(function(m){
+      state.sectors.forEach(function(s){ ensureEntry(m, s); });
+    });
+  }
+
+  function parseNum(v){
+    if (v === null || v === undefined) return 0;
+    var s = String(v).replace(',', '.').replace(/[^0-9.]/g, '');
+    var n = parseFloat(s);
+    if (!isFinite(n) || n <= 0) return 0;
+    return Math.round(n * 10000) / 10000;
+  }
+  function fmtInput(n){
+    if (!n) return '';
+    return String(Math.round(n * 1000) / 1000).replace('.', ',');
+  }
+  function fmtNum(n){
+    var r = Math.round((n + Number.EPSILON) * 100) / 100;
+    return r.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+  }
+  function fmtMoney(n){
+    var r = Math.round((n + Number.EPSILON) * 100) / 100;
+    return r.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function fmtMoneyCompact(n){
+    var r = Math.round((n + Number.EPSILON) * 100) / 100;
+    return r.toFixed(2).replace('.', ',');
+  }
+
+  function calc(){
+    var ent = state.entries[state.mode];
+    var tar = state.tariffs[state.mode];
+    var per = {};
+    var picksTotal = 0, picksSum = 0;
+    var rz = 0, rzPrice = 0, rzSum = 0, hasRazvoz = false;
+
+    sectorsFor(state.mode).forEach(function(s){
+      var e = ensureEntry(state.mode, s);
+      var price = tar[s.id] || 0;
+      if (s.special){
+        hasRazvoz = true;
+        rz = e.qty || 0;
+        rzPrice = price;
+        rzSum = rz * rzPrice;
+        return;
+      }
+      var picks = (e.kor || 0) + (e.sht || 0) + (e.kg || 0);
+      var sum = picks * price;
+      per[s.id] = { picks: picks, sum: sum };
+      picksTotal += picks;
+      picksSum += sum;
+    });
+
+    var isOfficial = state.mode === 'official';
+    var hours = isOfficial ? (ent.hours || 0) : 0;
+    var hourRate = isOfficial ? (state.hourRate || 0) : 0;
+    var hourPay = hours * hourRate;
+
+    var gross = picksSum + rzSum + hourPay;
+    var tax = isOfficial ? Math.round(gross * TAX_RATE * 100) / 100 : 0;
+
+    return {
+      per: per,
+      picksTotal: picksTotal,
+      picksSum: picksSum,
+      rz: rz,
+      rzPrice: rzPrice,
+      rzSum: rzSum,
+      hasRazvoz: hasRazvoz,
+      hours: hours,
+      hourRate: hourRate,
+      hourPay: hourPay,
+      gross: gross,
+      tax: tax,
+      net: gross - tax
+    };
+  }
+
+  function makeCellInput(secId, field, value, ph){
+    var inp = document.createElement('input');
+    inp.className = 'cell-input' + (field === 'qty' ? ' qty' : '');
+    inp.type = 'text';
+    inp.inputMode = 'decimal';
+    inp.autocomplete = 'off';
+    inp.setAttribute('autocorrect', 'off');
+    inp.setAttribute('spellcheck', 'false');
+    inp.placeholder = ph;
+    inp.dataset.sec = secId;
+    inp.dataset.f = field;
+    inp.value = fmtInput(value);
+    inp.addEventListener('input', onCellInput);
+    return inp;
+  }
+
+  function onCellInput(e){
+    var inp = e.target;
+    var secId = inp.dataset.sec;
+    var field = inp.dataset.f;
+    if (!secId || !field) return;
+    var ent = state.entries[state.mode];
+    if (!ent[secId]) return;
+    ent[secId][field] = parseNum(inp.value);
+    save();
+    updateAll();
+  }
+
+  function renderTable(){
+    var rows = $('#rows');
+    rows.innerHTML = '';
+
+    sectorsFor(state.mode).forEach(function(s){
+      var e = ensureEntry(state.mode, s);
+      var row = document.createElement('div');
+      row.className = 'row' + (s.special ? ' razvoz' : '');
+
+      var sec = document.createElement('div');
+      sec.className = 'sec';
+      var nm = document.createElement('div');
+      nm.className = 'sec-name';
+      nm.textContent = s.name;
+      var tr = document.createElement('div');
+      tr.className = 'sec-tar';
+      tr.dataset.tar = s.id;
+      sec.appendChild(nm);
+      sec.appendChild(tr);
+      row.appendChild(sec);
+
+      if (s.special){
+        row.appendChild(makeCellInput(s.id, 'qty', e.qty, 'кол-во'));
+      } else {
+        row.appendChild(makeCellInput(s.id, 'kor', e.kor, '0'));
+        row.appendChild(makeCellInput(s.id, 'sht', e.sht, '0'));
+        row.appendChild(makeCellInput(s.id, 'kg',  e.kg,  '0'));
+      }
+
+      var p = document.createElement('div');
+      p.className = 'val picks';
+      p.dataset.picks = s.id;
+      row.appendChild(p);
+
+      var sm = document.createElement('div');
+      sm.className = 'val sum';
+      sm.dataset.sum = s.id;
+      row.appendChild(sm);
+
+      rows.appendChild(row);
+    });
+
+    syncHoursInput();
+    updateAll();
+  }
+
+  function syncHoursInput(){
+    var v = state.entries[state.mode].hours || 0;
+    $('#hoursInput').value = v ? fmtInput(v) : '';
+  }
+
+  function syncUI(){
+    document.body.dataset.mode = state.mode;
+
+    $$('.mode-btn').forEach(function(b){ b.classList.toggle('active', b.dataset.mode === state.mode); });
+    $$('#typeSeg button').forEach(function(b){ b.classList.toggle('active', b.dataset.mode === state.mode); });
+
+    $('#modeSub').textContent = state.mode === 'official' ? 'Официально' : 'Стаф (аутстаф)';
+
+    var tar = state.tariffs[state.mode];
+    var allZero = sectorsFor(state.mode).every(function(s){ return !((tar[s.id] || 0) > 0); });
+    $('#warnBanner').classList.toggle('show', allZero);
+  }
+
+  function updateAll(){
+    var tar = state.tariffs[state.mode];
+    var c = calc();
+    var isOfficial = state.mode === 'official';
+
+    $$('[data-tar]').forEach(function(el){
+      var id = el.dataset.tar;
+      var t = tar[id] || 0;
+      if (t > 0){
+        el.textContent = id === 'razvoz' ? (fmtNum(t) + ' ₽') : (fmtNum(t) + ' ₽/пик');
+        el.classList.remove('warn');
+      } else {
+        el.textContent = 'нет тарифа';
+        el.classList.add('warn');
+      }
+    });
+
+    state.sectors.forEach(function(s){
+      var pEl = document.querySelector('[data-picks="' + s.id + '"]');
+      var sEl = document.querySelector('[data-sum="' + s.id + '"]');
+      if (!pEl || !sEl) return;
+      if (s.special){
+        pEl.textContent = fmtNum(c.rz);
+        sEl.textContent = fmtMoneyCompact(c.rzSum);
+        sEl.classList.toggle('zero', !(c.rzSum > 0));
+      } else {
+        var v = c.per[s.id];
+        if (!v) return;
+        pEl.textContent = fmtNum(v.picks);
+        sEl.textContent = fmtMoneyCompact(v.sum);
+        sEl.classList.toggle('zero', !(v.sum > 0));
+      }
+    });
+
+    $('#razvozRow').style.display = c.hasRazvoz ? 'flex' : 'none';
+    $('#hoursRow').style.display = isOfficial ? 'flex' : 'none';
+    $('#hoursSumRow').style.display = (isOfficial && c.hourRate > 0) ? 'flex' : 'none';
+    $('#grossRow').style.display = isOfficial ? 'flex' : 'none';
+    $('#taxRow').style.display = isOfficial ? 'flex' : 'none';
+    $('#totalLabel').textContent = isOfficial ? 'На руки' : 'К выплате';
+
+    $('#tPicks').textContent = fmtNum(c.picksTotal);
+    $('#tPicksSum').textContent = fmtMoney(c.picksSum) + ' ₽';
+    $('#tRazvozCalc').textContent = '(' + fmtNum(c.rz) + ' × ' + fmtNum(c.rzPrice) + ')';
+    $('#tRazvozSum').textContent = fmtMoney(c.rzSum) + ' ₽';
+    $('#tHoursCalc').textContent = '(' + fmtNum(c.hours) + ' × ' + fmtNum(c.hourRate) + ')';
+    $('#tHoursSum').textContent = fmtMoney(c.hourPay) + ' ₽';
+    $('#tGross').textContent = fmtMoney(c.gross) + ' ₽';
+    $('#tTax').textContent = '−' + fmtMoney(c.tax) + ' ₽';
+    $('#tTotal').textContent = fmtMoney(c.net) + ' ₽';
+
+    syncUI();
+  }
+
+  function applyTheme(){
+    document.documentElement.dataset.theme = state.theme;
+    $('#themeBtn').textContent = state.theme === 'dark' ? '☀️' : '🌙';
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', state.theme === 'dark' ? '#0d1016' : '#f2f4f8');
+  }
+
+  function setMode(mode){
+    if (mode !== 'official' && mode !== 'staff') return;
+    state.mode = mode;
+    save();
+    renderTable();
+    renderTariffInputs();
+  }
+
+  function makeMoneyRow(label, getValue, onInput){
+    var row = document.createElement('div');
+    row.className = 'tar-row';
+
+    var name = document.createElement('div');
+    name.className = 'tar-name';
+    name.textContent = label;
+    row.appendChild(name);
+
+    var wrap = document.createElement('div');
+    wrap.className = 'money-input';
+
+    var inp = document.createElement('input');
+    inp.type = 'text';
+    inp.inputMode = 'decimal';
+    inp.autocomplete = 'off';
+    inp.placeholder = '0';
+    inp.value = fmtInput(getValue());
+    inp.addEventListener('input', function(){ onInput(parseNum(inp.value)); });
+
+    var cur = document.createElement('span');
+    cur.textContent = '₽';
+
+    wrap.appendChild(inp);
+    wrap.appendChild(cur);
+    row.appendChild(wrap);
+    return row;
+  }
+
+  function renderTariffInputs(){
+    var list = $('#tariffList');
+    list.innerHTML = '';
+    var tab = state.mode;
+
+    sectorsFor(tab).forEach(function(s){
+      list.appendChild(makeMoneyRow(
+        s.name,
+        function(){ return state.tariffs[tab][s.id]; },
+        function(v){
+          state.tariffs[tab][s.id] = v;
+          save();
+          updateAll();
+        }
+      ));
+    });
+
+    if (tab === 'official'){
+      list.appendChild(makeMoneyRow(
+        'Часовая ставка',
+        function(){ return state.hourRate; },
+        function(v){
+          state.hourRate = v;
+          save();
+          updateAll();
+        }
+      ));
+    }
+
+    $('#tariffLabel').textContent = 'Тарифы · ' + (tab === 'official' ? 'Официально' : 'Стаф') + ' — цена за 1 пик, ₽';
+    $('#resetTariffs').textContent = 'Сбросить тарифы: ' + (tab === 'official' ? 'Официально' : 'Стаф');
+  }
+
+  function renderSectorList(){
+    var list = $('#sectorList');
+    list.innerHTML = '';
+    state.sectors.forEach(function(s){
+      var row = document.createElement('div');
+      row.className = 'sec-item';
+
+      var nm = document.createElement('div');
+      nm.className = 'sec-item-name';
+      nm.appendChild(document.createTextNode(s.name));
+      if (s.officialOnly){
+        var tag = document.createElement('span');
+        tag.className = 'tag';
+        tag.textContent = 'только официал';
+        nm.appendChild(tag);
+      }
+      row.appendChild(nm);
+
+      var del = document.createElement('button');
+      del.className = 'sec-del';
+      del.textContent = '✕';
+      del.setAttribute('aria-label', 'Убрать сектор ' + s.name);
+      del.addEventListener('click', function(){ removeSector(s.id); });
+      row.appendChild(del);
+
+      list.appendChild(row);
+    });
+  }
+
+  function refreshAfterSectorsChange(){
+    ensureAll();
+    save();
+    renderTable();
+    renderSectorList();
+    renderTariffInputs();
+    updateAll();
+  }
+
+  function removeSector(id){
+    state.sectors = state.sectors.filter(function(s){ return s.id !== id; });
+    refreshAfterSectorsChange();
+  }
+
+  function addSector(){
+    var inp = $('#newSectorName');
+    var name = (inp.value || '').trim();
+    if (!name){ inp.focus(); return; }
+    var id = 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
+    var s = { id: id, name: name.slice(0, 30) };
+    state.sectors.push(s);
+    state.tariffs.official[id] = 0;
+    state.tariffs.staff[id] = 0;
+    inp.value = '';
+    refreshAfterSectorsChange();
+  }
+
+  function restoreSectors(){
+    if (!confirm('Вернуть стандартный список секторов? Свои добавленные сектора исчезнут из таблицы.')) return;
+    state.sectors = cloneDefaultSectors();
+    refreshAfterSectorsChange();
+  }
+
+  function openSettings(){
+    renderTariffInputs();
+    renderSectorList();
+    syncUI();
+    var bd = $('#settingsBackdrop');
+    bd.classList.add('open');
+    bd.setAttribute('aria-hidden', 'false');
+  }
+  function closeSettings(){
+    var bd = $('#settingsBackdrop');
+    bd.classList.remove('open');
+    bd.setAttribute('aria-hidden', 'true');
+  }
+
+  $$('.mode-btn').forEach(function(b){
+    b.addEventListener('click', function(){ setMode(b.dataset.mode); });
+  });
+  $$('#typeSeg button').forEach(function(b){
+    b.addEventListener('click', function(){ setMode(b.dataset.mode); });
+  });
+
+  $('#themeBtn').addEventListener('click', function(){
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    save();
+    applyTheme();
+  });
+
+  $('#hoursInput').addEventListener('input', function(){
+    state.entries[state.mode].hours = parseNum(this.value);
+    save();
+    updateAll();
+  });
+
+  $('#gearBtn').addEventListener('click', openSettings);
+  $('#closeSettings').addEventListener('click', closeSettings);
+  $('#settingsBackdrop').addEventListener('click', function(e){
+    if (e.target === this) closeSettings();
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') closeSettings();
+  });
+  $('#warnBanner').addEventListener('click', openSettings);
+
+  $('#addSectorBtn').addEventListener('click', addSector);
+  $('#newSectorName').addEventListener('keydown', function(e){
+    if (e.key === 'Enter'){ e.preventDefault(); addSector(); }
+  });
+  $('#restoreSectors').addEventListener('click', restoreSectors);
+
+  $('#resetBtn').addEventListener('click', function(){
+    var label = state.mode === 'official' ? 'Официально' : 'Стаф (аутстаф)';
+    if (confirm('Сбросить все введённые пики и часы для режима «' + label + '»?')){
+      state.entries[state.mode] = { hours: 0 };
+      ensureAll();
+      save();
+      renderTable();
+    }
+  });
+
+  $('#resetTariffs').addEventListener('click', function(){
+    var tab = state.mode;
+    var label = tab === 'official' ? 'Официально' : 'Стаф';
+    if (confirm('Обнулить все тарифы для «' + label + '»?')){
+      state.tariffs[tab] = {};
+      if (tab === 'official') state.hourRate = 0;
+      save();
+      renderTariffInputs();
+      updateAll();
+    }
+  });
+
+  ensureAll();
+  applyTheme();
+  syncUI();
+  renderTariffInputs();
+  renderSectorList();
+  renderTable();
+})();
+</script>
+</body>
+</html>

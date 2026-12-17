@@ -1,0 +1,8 @@
+{
+  "appId": "ru.piki.zp",
+  "appName": "Пики ЗП",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
